@@ -261,6 +261,46 @@ class Database
         return $berhasil ? $affected : false;
     }
 
+    // Mengambil artikel dengan pencarian dan pagination untuk Praktikum 13.
+    // Pencarian mencakup judul, kategori, dan isi artikel.
+    public function getArtikelPaginated($keyword, $page, $perPage)
+    {
+        $page = max(1, (int)$page);
+        $perPage = max(1, min(50, (int)$perPage));
+        $offset = ($page - 1) * $perPage;
+        $like = '%' . $keyword . '%';
+
+        $countStmt = $this->conn->prepare(
+            "SELECT COUNT(*) AS total
+             FROM artikel
+             WHERE judul LIKE ? OR kategori LIKE ? OR isi LIKE ?"
+        );
+        $countStmt->bind_param("sss", $like, $like, $like);
+        $countStmt->execute();
+        $total = (int)$countStmt->get_result()->fetch_assoc()['total'];
+        $countStmt->close();
+
+        $dataStmt = $this->conn->prepare(
+            "SELECT id, judul, kategori, status, isi
+             FROM artikel
+             WHERE judul LIKE ? OR kategori LIKE ? OR isi LIKE ?
+             ORDER BY id DESC
+             LIMIT ? OFFSET ?"
+        );
+        $dataStmt->bind_param("sssii", $like, $like, $like, $perPage, $offset);
+        $dataStmt->execute();
+        $items = $dataStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $dataStmt->close();
+
+        return [
+            'data' => $items,
+            'total' => $total,
+            'current_page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => (int)ceil($total / $perPage)
+        ];
+    }
+
     // Menutup koneksi
     public function close()
     {
