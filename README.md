@@ -226,3 +226,56 @@ Praktikum 12 melanjutkan project ini. Tidak perlu membuat aplikasi baru. Fitur y
 7. Buka DevTools (F12) → Network untuk melihat request, method, status, payload, dan response.
 
 Catatan: alamat dasar aplikasi saat ini `/lab12_oop`. Jika nama folder diubah, sesuaikan `Auth::BASE`, URL pada file JavaScript, tautan template, dan `RewriteBase` pada `.htaccess`.
+
+
+## 8. Pembaruan Praktikum 13 — Pagination, AJAX Search, Testing, dan Evaluasi
+
+Project ini melanjutkan aplikasi Praktikum 12. Fitur lama (login, role, CRUD artikel, dan REST API) dipertahankan.
+
+### 8.1 Fitur yang ditambahkan
+- Pencarian artikel secara asynchronous menggunakan Fetch API tanpa reload seluruh halaman. Pencarian mencakup judul, kategori, dan isi.
+- Pagination sisi server menggunakan `LIMIT` dan `OFFSET`, dengan pilihan 5, 10, atau 20 data per halaman.
+- Debounce 350 ms agar request tidak dikirim pada setiap ketikan.
+- Endpoint `api/artikel-list.php` mengembalikan JSON, memeriksa sesi login, memvalidasi parameter, dan memakai prepared statement.
+- Tampilan data memakai `textContent` agar isi respons tidak dieksekusi sebagai HTML. Request lama dibatalkan saat pencarian baru dilakukan.
+
+### 8.2 File yang ditambahkan/diubah
+- `api/artikel-list.php` — endpoint GET untuk pencarian dan pagination.
+- `assets/js/artikel-list.js` — Fetch API, debounce, render tabel, dan navigasi halaman.
+- `module/artikel/index.php` — kolom pencarian dan kontrol pagination.
+- `class/Database.php` — method `getArtikelPaginated()` dengan query terparameterisasi.
+
+### 8.3 Cara menguji fitur baru
+1. Login ke aplikasi, lalu buka menu Artikel.
+2. Pastikan maksimal 10 data tampil pada awalnya; ubah pilihan menjadi 5 atau 20 untuk menguji jumlah data per halaman.
+3. Klik Berikutnya dan Sebelumnya. Data harus berubah tanpa reload penuh.
+4. Cari kata yang ada pada judul, kategori, atau isi. Hasil harus sesuai.
+5. Cari kata yang tidak ada. Pesan `Data tidak ditemukan.` harus tampil.
+6. Hapus kata pencarian. Seluruh data kembali ditampilkan dari halaman pertama.
+7. Coba akses `api/artikel-list.php` tanpa login. Endpoint harus mengembalikan HTTP 401 dan JSON.
+8. Periksa Developer Tools → Network. Request harus menuju `api/artikel-list.php` dengan parameter `q`, `page`, dan `per_page`.
+
+### 8.4 Test case fitur Pagination/AJAX
+| ID | Skenario | Hasil yang diharapkan | Hasil aktual/status |
+|---|---|---|---|
+| AJ-01 | Buka daftar artikel | Data halaman pertama tampil, maksimal sesuai pilihan per halaman | Isi saat pengujian |
+| AJ-02 | Klik Berikutnya | Halaman berikutnya tampil tanpa reload penuh | Isi saat pengujian |
+| AJ-03 | Klik Sebelumnya | Kembali ke halaman sebelumnya | Isi saat pengujian |
+| AJ-04 | Cari kata yang cocok | Hanya artikel yang cocok tampil | Isi saat pengujian |
+| AJ-05 | Cari kata yang tidak cocok | Pesan data tidak ditemukan tampil | Isi saat pengujian |
+| AJ-06 | Ubah kata kunci saat berada di halaman akhir | Hasil pencarian dimulai dari halaman 1 | Isi saat pengujian |
+| AJ-07 | Kosongkan pencarian | Seluruh artikel tampil kembali dari halaman 1 | Isi saat pengujian |
+| AJ-08 | Akses endpoint tanpa login | HTTP 401 dengan respons JSON | Isi saat pengujian |
+
+### 8.5 Checklist tugas Praktikum 13 lainnya
+Bagian berikut harus dilengkapi berdasarkan pengujian nyata pada komputer dan aplikasi yang dijalankan. Jangan mengisi PASS atau angka performa sebelum pengukuran dilakukan.
+
+- [ ] Minimal 10 test case fungsional untuk login, logout, akses halaman, CRUD, validasi, dan API.
+- [ ] Catat hasil aktual, PASS/FAIL, waktu, serta screenshot setiap test case.
+- [ ] Dokumentasikan minimal dua temuan debugging/risiko, penyebab, perbaikan, dan hasil pengujian ulang.
+- [ ] Audit minimal dua halaman melalui DevTools Network/Lighthouse; catat jumlah request, transfer size, resource terbesar, request terlama, dan skor.
+- [ ] Terapkan minimal satu optimasi yang aman dan bandingkan hasil sebelum-sesudah.
+- [ ] Uji usability kepada minimal tiga responden dengan lima skenario: login, menemukan daftar, tambah data, ubah data, dan logout. Catat keberhasilan, waktu, serta komentar.
+- [ ] Buat analisis prioritas temuan dan kesimpulan berdasarkan bukti.
+
+Catatan: pengujian browser, pengukuran Lighthouse, dan observasi responden tidak dapat dianggap sudah dilakukan hanya karena kode telah ditambahkan. Lakukan langkah-langkah di atas di lingkungan XAMPP dan lampirkan bukti asli.
